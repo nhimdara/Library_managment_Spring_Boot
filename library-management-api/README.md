@@ -31,7 +31,7 @@ Host: localhost
 Port: 3306
 Database: librarymanagementsystem
 Username: root
-Password: (empty by default)
+Password: Set with the required `DB_PASSWORD` environment variable
 ```
 
 Override those values when necessary:
