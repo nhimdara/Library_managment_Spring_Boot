@@ -22,6 +22,7 @@ import java.util.Map;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
@@ -47,6 +48,143 @@ class LibraryApiApplicationTests {
                 .andExpect(jsonPath("$.paths['/api/books']").exists())
                 .andExpect(jsonPath("$.paths['/api/borrows']").exists())
                 .andExpect(jsonPath("$.paths['/api/auth/login']").exists());
+    }
+
+    @Test
+    void malformedAndMissingJsonReturnBadRequest() throws Exception {
+        mockMvc.perform(post("/api/books")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("{bad-json"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false))
+                .andExpect(jsonPath("$.message").value("Request body is missing or contains invalid JSON"));
+
+        mockMvc.perform(post("/api/books")
+                        .contentType(MediaType.APPLICATION_JSON))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.success").value(false));
+    }
+
+    @Test
+    void invalidRoutingInputsKeepTheirHttpStatus() throws Exception {
+        mockMvc.perform(get("/api/books/not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid value for id"));
+
+        mockMvc.perform(get("/api/borrows").param("studentId", "not-a-number"))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.message").value("Invalid value for studentId"));
+
+        mockMvc.perform(get("/api/auth/login"))
+                .andExpect(status().isMethodNotAllowed());
+
+        mockMvc.perform(get("/api/does-not-exist"))
+                .andExpect(status().isNotFound());
+    }
+
+    @Test
+    @Transactional
+    void studentCrudValidatesUpdatesAndDoesNotExposePasswords() throws Exception {
+        String createRequest = objectMapper.writeValueAsString(Map.of(
+                "name", "API Student",
+                "email", "STUDENT@EXAMPLE.COM",
+                "phone", "012345678",
+                "password", "secret1"));
+
+        String createResponse = mockMvc.perform(post("/api/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(createRequest))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.email").value("student@example.com"))
+                .andExpect(jsonPath("$.data.password").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+
+        int studentId = objectMapper.readTree(createResponse).path("data").path("id").asInt();
+
+        mockMvc.perform(put("/api/students/{id}", studentId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"","email":"not-an-email","phone":"012","password":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data.name").exists())
+                .andExpect(jsonPath("$.data.email").exists());
+
+        mockMvc.perform(put("/api/students/{id}", studentId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"Updated Student","email":"updated@example.com","phone":"099"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.name").value("Updated Student"))
+                .andExpect(jsonPath("$.data.password").doesNotExist());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "role", "STUDENT",
+                                "studentId", studentId,
+                                "password", "secret1"))))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.role").value("STUDENT"));
+    }
+
+    @Test
+    @Transactional
+    void adminCreationAndUpdatesValidateWithoutExposingPasswords() throws Exception {
+        String response = mockMvc.perform(post("/api/admins")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"api-admin","password":"admin123"}
+                                """))
+                .andExpect(status().isCreated())
+                .andExpect(jsonPath("$.data.password").doesNotExist())
+                .andReturn().getResponse().getContentAsString();
+
+        int adminId = objectMapper.readTree(response).path("data").path("id").asInt();
+
+        mockMvc.perform(put("/api/admins/{id}", adminId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"","password":""}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data.username").exists());
+
+        mockMvc.perform(put("/api/admins/{id}", adminId)
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"renamed-admin"}
+                                """))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.username").value("renamed-admin"))
+                .andExpect(jsonPath("$.data.password").doesNotExist());
+
+        mockMvc.perform(post("/api/auth/login")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"role":"ADMIN","username":"renamed-admin","password":"admin123"}
+                                """))
+                .andExpect(status().isOk());
+    }
+
+    @Test
+    void createRequestsRequirePasswords() throws Exception {
+        mockMvc.perform(post("/api/students")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"name":"No Password","email":"no-password@example.com"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data.password").exists());
+
+        mockMvc.perform(post("/api/admins")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content("""
+                                {"username":"no-password"}
+                                """))
+                .andExpect(status().isBadRequest())
+                .andExpect(jsonPath("$.data.password").exists());
     }
 
     @Test

@@ -31,7 +31,7 @@ Host: localhost
 Port: 3306
 Database: librarymanagementsystem
 Username: root
-Password: newpassword
+Password: (empty by default)
 ```
 
 Override those values when necessary:

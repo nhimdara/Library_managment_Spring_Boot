@@ -67,7 +67,7 @@
                 <groupId>org.springframework.boot</groupId>
                 <artifactId>spring-boot-maven-plugin</artifactId>
                 <configuration>
-                    <mainClass>edu.ite.libraryapi.swing.LibraryManagementSystem</mainClass>
+                    <mainClass>edu.ite.libraryapi.LibraryApiApplication</mainClass>
                 </configuration>
             </plugin>
         </plugins>
