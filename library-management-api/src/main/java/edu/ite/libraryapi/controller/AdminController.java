@@ -4,9 +4,11 @@ import edu.ite.libraryapi.dto.ApiResponse;
 import edu.ite.libraryapi.entity.Admin;
 import edu.ite.libraryapi.entity.Borrow;
 import edu.ite.libraryapi.service.AdminService;
+import edu.ite.libraryapi.validation.OnCreate;
 import io.swagger.v3.oas.annotations.Operation;
 import io.swagger.v3.oas.annotations.tags.Tag;
 import jakarta.validation.Valid;
+import jakarta.validation.groups.Default;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.DeleteMapping;
@@ -17,6 +19,7 @@ import org.springframework.web.bind.annotation.PutMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RestController;
+import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
 import java.util.Map;
@@ -62,7 +65,8 @@ public class AdminController {
 
     @PostMapping
     @Operation(summary = "Create an admin")
-    public ResponseEntity<ApiResponse<Admin>> createAdmin(@Valid @RequestBody Admin admin) {
+    public ResponseEntity<ApiResponse<Admin>> createAdmin(
+            @Validated({Default.class, OnCreate.class}) @RequestBody Admin admin) {
         Admin createdAdmin = adminService.createAdmin(admin);
         return ResponseEntity.status(HttpStatus.CREATED)
                 .body(new ApiResponse<>(true, "Admin created successfully", createdAdmin));
@@ -72,7 +76,7 @@ public class AdminController {
     @Operation(summary = "Update an admin")
     public ResponseEntity<ApiResponse<Admin>> updateAdmin(
             @PathVariable Integer id,
-            @RequestBody Admin admin
+            @Valid @RequestBody Admin admin
     ) {
         Admin updatedAdmin = adminService.updateAdmin(id, admin);
         return ResponseEntity.ok(new ApiResponse<>(true, "Admin updated successfully", updatedAdmin));
