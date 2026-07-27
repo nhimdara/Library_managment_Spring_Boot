@@ -42,19 +42,6 @@ public class AdminController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Admins retrieved successfully", admins));
     }
 
-    @GetMapping("/dashboard")
-    @Operation(summary = "View dashboard totals")
-    public ResponseEntity<ApiResponse<Map<String, Long>>> getDashboardSummary() {
-        Map<String, Long> summary = adminService.getDashboardSummary();
-        return ResponseEntity.ok(new ApiResponse<>(true, "Dashboard summary retrieved successfully", summary));
-    }
-
-    @GetMapping("/borrow-history")
-    @Operation(summary = "View complete borrowing history")
-    public ResponseEntity<ApiResponse<List<Borrow>>> getBorrowHistory() {
-        List<Borrow> borrowHistory = adminService.getBorrowHistory();
-        return ResponseEntity.ok(new ApiResponse<>(true, "Borrow history retrieved successfully", borrowHistory));
-    }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get an admin by ID")
