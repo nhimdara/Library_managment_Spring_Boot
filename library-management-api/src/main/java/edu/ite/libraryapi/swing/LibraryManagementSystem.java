@@ -17,7 +17,7 @@ class DatabaseConnection {
     private static final String URL = getSetting(
             "DB_URL", "jdbc:mysql://localhost:3306/librarymanagementsystem");
     private static final String USER = getSetting("DB_USERNAME", "root");
-    private static final String PASSWORD = getSetting("DB_PASSWORD", "Dara0966705249");
+    private static final String PASSWORD = getSetting("DB_PASSWORD", "new_password");
 
     private static String getSetting(String name, String defaultValue) {
         String value = System.getenv(name);
@@ -140,7 +140,7 @@ public class LibraryManagementSystem extends JFrame {
         JLabel lblRole = new JLabel("Select Role:");
         JComboBox<String> cmbRole = new JComboBox<>(new String[]{"Student", "Admin"});
 
-        JLabel lblUser = new JLabel("Username / Student ID:");
+        JLabel lblUser = new JLabel("Student ID or Name / Admin Username:");
         JTextField txtUser = new JTextField(15);
 
         JLabel lblPass = new JLabel("Password:");
@@ -210,31 +210,38 @@ public class LibraryManagementSystem extends JFrame {
         }
     }
 
-    private void authenticateStudent(String idStr, String password) {
-        try {
-            int studentId = Integer.parseInt(idStr);
-            String query = "SELECT name FROM students WHERE student_id = ? AND password = ?";
-            try (Connection conn = DatabaseConnection.getConnection();
-                 PreparedStatement pstmt = conn.prepareStatement(query)) {
-                pstmt.setInt(1, studentId);
-                pstmt.setString(2, password);
-                ResultSet rs = pstmt.executeQuery();
+    private void authenticateStudent(String inputUser, String password) {
+        String query = "SELECT student_id, name FROM students WHERE (student_id = ? OR name = ?) AND password = ?";
 
-                if (rs.next()) {
-                    currentRole = "Student";
-                    loggedInId = studentId;
-                    loggedInName = rs.getString("name");
+        try (Connection conn = DatabaseConnection.getConnection();
+             PreparedStatement pstmt = conn.prepareStatement(query)) {
 
-                    mainPanel.add(createStudentPanel(), "STUDENT_DASHBOARD");
-                    cardLayout.show(mainPanel, "STUDENT_DASHBOARD");
-                } else {
-                    JOptionPane.showMessageDialog(this, "Invalid Student ID or Password.");
-                }
+            int possibleId = -1;
+            try {
+                possibleId = Integer.parseInt(inputUser);
+            } catch (NumberFormatException ignored) {
+                // Not numeric, so it will search by name only
             }
-        } catch (NumberFormatException nfe) {
-            JOptionPane.showMessageDialog(this, "Student ID must be numeric.");
+
+            pstmt.setInt(1, possibleId);
+            pstmt.setString(2, inputUser);
+            pstmt.setString(3, password);
+
+            ResultSet rs = pstmt.executeQuery();
+
+            if (rs.next()) {
+                currentRole = "Student";
+                loggedInId = rs.getInt("student_id");
+                loggedInName = rs.getString("name");
+
+                mainPanel.add(createStudentPanel(), "STUDENT_DASHBOARD");
+                cardLayout.show(mainPanel, "STUDENT_DASHBOARD");
+            } else {
+                JOptionPane.showMessageDialog(this, "Invalid Student ID/Name or Password.", "Login Failed", JOptionPane.ERROR_MESSAGE);
+            }
         } catch (SQLException ex) {
             ex.printStackTrace();
+            JOptionPane.showMessageDialog(this, "Database connection error: " + ex.getMessage(), "Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -493,7 +500,7 @@ public class LibraryManagementSystem extends JFrame {
         Runnable loadGlobalHistory = () -> {
             historyModel.setRowCount(0);
             String sql = "SELECT b.borrow_id, b.student_id, s.name AS student_name, bk.title AS book_title, " +
-                    "b.borrow_date, b.due_date, b.return_date " +
+                    "b.borrowDate, b.dueDate, b.returnDate " +
                     "FROM borrow b " +
                     "JOIN students s ON b.student_id = s.student_id " +
                     "JOIN books bk ON b.book_id = bk.book_id " +
@@ -505,8 +512,8 @@ public class LibraryManagementSystem extends JFrame {
 
                 SimpleDateFormat sdf = new SimpleDateFormat("yyyy-MM-dd");
                 while (rs.next()) {
-                    String returnStatus = rs.getDate("return_date") != null
-                            ? sdf.format(rs.getDate("return_date"))
+                    String returnStatus = rs.getDate("returnDate") != null
+                            ? sdf.format(rs.getDate("returnDate"))
                             : "Still Borrowed Out";
 
                     historyModel.addRow(new Object[]{
@@ -514,8 +521,8 @@ public class LibraryManagementSystem extends JFrame {
                             rs.getInt("student_id"),
                             rs.getString("student_name"),
                             rs.getString("book_title"),
-                            rs.getDate("borrow_date") != null ? sdf.format(rs.getDate("borrow_date")) : "-",
-                            rs.getDate("due_date") != null ? sdf.format(rs.getDate("due_date")) : "-",
+                            rs.getDate("borrowDate") != null ? sdf.format(rs.getDate("borrowDate")) : "-",
+                            rs.getDate("dueDate") != null ? sdf.format(rs.getDate("dueDate")) : "-",
                             returnStatus
                     });
                 }
@@ -611,15 +618,14 @@ public class LibraryManagementSystem extends JFrame {
         DefaultTableModel borrowModel = new DefaultTableModel(new String[]{"Borrow ID", "Book ID", "Book Title", "Borrow Date", "Due Date", "Return Date"}, 0);
         JTable tableBorrow = new JTable(borrowModel);
 
-        // Hide the internal ID columns from the student's view — they're still kept in the
-        // underlying model (and used by index below), just not shown in the table UI.
+        // Hide internal ID columns from table view while keeping data accessible via model
         tableBorrow.getColumnModel().removeColumn(tableBorrow.getColumnModel().getColumn(1)); // Book ID
         tableBorrow.getColumnModel().removeColumn(tableBorrow.getColumnModel().getColumn(0)); // Borrow ID
 
         Runnable loadBorrowHistory = () -> {
             borrowModel.setRowCount(0);
-            String sql = "SELECT b.borrow_id, b.book_id, bk.title, b.borrow_date, b.due_date, b.return_date " +
-                    "FROM borrow b JOIN books bk ON b.book_id = bk.book_id WHERE b.student_id = ?";
+            String sql = "SELECT b.borrow_id, b.book_id, bk.title, b.borrowDate, b.dueDate, b.returnDate " +
+                    "FROM borrow b JOIN books bk ON b.book_id = bk.book_id WHERE b.student_id = ? ORDER BY b.borrow_id DESC";
             try (Connection conn = DatabaseConnection.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
                 pstmt.setInt(1, loggedInId);
@@ -630,9 +636,9 @@ public class LibraryManagementSystem extends JFrame {
                             rs.getInt("borrow_id"),
                             rs.getInt("book_id"),
                             rs.getString("title"),
-                            rs.getDate("borrow_date") != null ? sdf.format(rs.getDate("borrow_date")) : "-",
-                            rs.getDate("due_date") != null ? sdf.format(rs.getDate("due_date")) : "-",
-                            rs.getDate("return_date") != null ? sdf.format(rs.getDate("return_date")) : "Active Borrow"
+                            rs.getDate("borrowDate") != null ? sdf.format(rs.getDate("borrowDate")) : "-",
+                            rs.getDate("dueDate") != null ? sdf.format(rs.getDate("dueDate")) : "-",
+                            rs.getDate("returnDate") != null ? sdf.format(rs.getDate("returnDate")) : "Active Borrow"
                     });
                 }
             } catch(Exception e){ e.printStackTrace(); }
@@ -669,7 +675,7 @@ public class LibraryManagementSystem extends JFrame {
                 conn.setAutoCommit(false);
 
                 try {
-                    String insertBorrowSql = "INSERT INTO borrow (student_id, book_id, borrow_date, due_date) VALUES (?, ?, ?, ?)";
+                    String insertBorrowSql = "INSERT INTO borrow (student_id, book_id, borrowDate, dueDate) VALUES (?, ?, ?, ?)";
                     try (PreparedStatement pstmt = conn.prepareStatement(insertBorrowSql)) {
                         java.sql.Date today = getTodayDate();
 
@@ -685,41 +691,36 @@ public class LibraryManagementSystem extends JFrame {
                         pstmt.executeUpdate();
                     }
 
-                    String updateBookSql = "UPDATE books SET quantity = quantity - 1, stutus = IF(quantity - 1 > 0, 'Available', 'Unavailable') WHERE book_id = ? AND quantity > 0";
+                    String updateBookSql = "UPDATE books SET quantity = quantity - 1, stutus = IF(quantity - 1 > 0, 'Available', 'Unavailable') WHERE book_id = ?";
                     try (PreparedStatement pstmt = conn.prepareStatement(updateBookSql)) {
                         pstmt.setInt(1, bookId);
-                        int updatedRows = pstmt.executeUpdate();
-                        if (updatedRows == 0) {
-                            throw new SQLException("This book is no longer available.");
-                        }
+                        pstmt.executeUpdate();
                     }
 
                     conn.commit();
+                    JOptionPane.showMessageDialog(this, "Book borrowed successfully!");
+                    loadAvailableBooks.accept("", "");
+                    loadBorrowHistory.run();
+
                 } catch (SQLException ex) {
                     rollbackQuietly(conn);
-                    throw ex;
+                    JOptionPane.showMessageDialog(this, "Error borrowing book: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 }
-
-                JOptionPane.showMessageDialog(this, "Book successfully borrowed! Due in 14 days.");
-
-                loadAvailableBooks.accept("", "");
-                loadBorrowHistory.run();
-
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this, "Transaction failed: " + ex.getMessage());
+                ex.printStackTrace();
             }
         });
 
         btnReturn.addActionListener(e -> {
             int selectedRow = tableBorrow.getSelectedRow();
             if (selectedRow == -1) {
-                JOptionPane.showMessageDialog(this, "Please select a borrowed record to return.");
+                JOptionPane.showMessageDialog(this, "Please select a borrowed record from the table first.");
                 return;
             }
 
             int borrowId = (int) borrowModel.getValueAt(selectedRow, 0);
             int bookId = (int) borrowModel.getValueAt(selectedRow, 1);
-            String returnStatus = borrowModel.getValueAt(selectedRow, 5).toString();
+            String returnStatus = (String) borrowModel.getValueAt(selectedRow, 5);
 
             if (!"Active Borrow".equals(returnStatus)) {
                 JOptionPane.showMessageDialog(this, "This book has already been returned!");
@@ -730,14 +731,11 @@ public class LibraryManagementSystem extends JFrame {
                 conn.setAutoCommit(false);
 
                 try {
-                    String updateBorrowSql = "UPDATE borrow SET return_date = ? WHERE borrow_id = ? AND return_date IS NULL";
+                    String updateBorrowSql = "UPDATE borrow SET returnDate = ? WHERE borrow_id = ?";
                     try (PreparedStatement pstmt = conn.prepareStatement(updateBorrowSql)) {
                         pstmt.setDate(1, getTodayDate());
                         pstmt.setInt(2, borrowId);
-                        int updatedRows = pstmt.executeUpdate();
-                        if (updatedRows == 0) {
-                            throw new SQLException("Record already updated or invalid.");
-                        }
+                        pstmt.executeUpdate();
                     }
 
                     String updateBookSql = "UPDATE books SET quantity = quantity + 1, stutus = 'Available' WHERE book_id = ?";
@@ -747,18 +745,16 @@ public class LibraryManagementSystem extends JFrame {
                     }
 
                     conn.commit();
+                    JOptionPane.showMessageDialog(this, "Book returned successfully!");
+                    loadAvailableBooks.accept("", "");
+                    loadBorrowHistory.run();
+
                 } catch (SQLException ex) {
                     rollbackQuietly(conn);
-                    throw ex;
+                    JOptionPane.showMessageDialog(this, "Error returning book: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
                 }
-
-                JOptionPane.showMessageDialog(this, "Book returned successfully!");
-
-                loadAvailableBooks.accept("", "");
-                loadBorrowHistory.run();
-
             } catch (SQLException ex) {
-                JOptionPane.showMessageDialog(this, "Transaction failed: " + ex.getMessage());
+                ex.printStackTrace();
             }
         });
 
@@ -767,7 +763,9 @@ public class LibraryManagementSystem extends JFrame {
     }
 
     public static void main(String[] args) {
-        SpringApplication.run(LibraryApiApplication.class, args);
-        SwingUtilities.invokeLater(() -> new LibraryManagementSystem().setVisible(true));
+        SwingUtilities.invokeLater(() -> {
+            LibraryManagementSystem app = new LibraryManagementSystem();
+            app.setVisible(true);
+        });
     }
 }
