@@ -17,7 +17,7 @@ class DatabaseConnection {
     private static final String URL = getSetting(
             "DB_URL", "jdbc:mysql://localhost:3306/librarymanagementsystem");
     private static final String USER = getSetting("DB_USERNAME", "root");
-    private static final String PASSWORD = getSetting("DB_PASSWORD", "Kimhuy@324625");
+    private static final String PASSWORD = getSetting("DB_PASSWORD", "new_password");
 
     private static String getSetting(String name, String defaultValue) {
         String value = System.getenv(name);
