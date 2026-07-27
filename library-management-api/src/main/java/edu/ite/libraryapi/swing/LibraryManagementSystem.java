@@ -611,6 +611,11 @@ public class LibraryManagementSystem extends JFrame {
         DefaultTableModel borrowModel = new DefaultTableModel(new String[]{"Borrow ID", "Book ID", "Book Title", "Borrow Date", "Due Date", "Return Date"}, 0);
         JTable tableBorrow = new JTable(borrowModel);
 
+        // Hide the internal ID columns from the student's view — they're still kept in the
+        // underlying model (and used by index below), just not shown in the table UI.
+        tableBorrow.getColumnModel().removeColumn(tableBorrow.getColumnModel().getColumn(1)); // Book ID
+        tableBorrow.getColumnModel().removeColumn(tableBorrow.getColumnModel().getColumn(0)); // Borrow ID
+
         Runnable loadBorrowHistory = () -> {
             borrowModel.setRowCount(0);
             String sql = "SELECT b.borrow_id, b.book_id, bk.title, b.borrow_date, b.due_date, b.return_date " +
