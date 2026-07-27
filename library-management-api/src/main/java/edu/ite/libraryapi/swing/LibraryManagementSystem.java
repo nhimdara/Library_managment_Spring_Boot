@@ -434,8 +434,29 @@ public class LibraryManagementSystem extends JFrame {
 
         btnDelete.addActionListener(e -> {
             int row = table.getSelectedRow();
-            if (row != -1) {
-                model.removeRow(row);
+            if (row == -1) {
+                JOptionPane.showMessageDialog(null, "Please select a student to delete.");
+                return;
+            }
+
+            String studentId = model.getValueAt(row, 0).toString();
+
+            try (Connection conn = DatabaseConnection.getConnection();
+                 PreparedStatement stmt = conn.prepareStatement("DELETE FROM students WHERE student_id = ?")) {
+
+                stmt.setString(1, studentId);
+                int affected = stmt.executeUpdate();
+
+                if (affected > 0) {
+                    model.removeRow(row);
+                    JOptionPane.showMessageDialog(null, "Student deleted.");
+                } else {
+                    JOptionPane.showMessageDialog(null, "No matching record found in database.");
+                }
+
+            } catch (SQLException ex) {
+                ex.printStackTrace();
+                JOptionPane.showMessageDialog(null, "Error deleting student: " + ex.getMessage());
             }
         });
 
