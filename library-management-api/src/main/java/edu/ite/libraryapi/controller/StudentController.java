@@ -1,7 +1,9 @@
 package edu.ite.libraryapi.controller;
 
 import edu.ite.libraryapi.dto.ApiResponse;
+import edu.ite.libraryapi.dto.BorrowResponse;
 import edu.ite.libraryapi.entity.Student;
+import edu.ite.libraryapi.service.BorrowService;
 import edu.ite.libraryapi.service.StudentService;
 import edu.ite.libraryapi.validation.OnCreate;
 import io.swagger.v3.oas.annotations.Operation;
@@ -27,8 +29,12 @@ import java.util.List;
 @Tag(name = "Students", description = "Manage library student accounts")
 public class StudentController {
     private final StudentService studentService;
+    private final BorrowService borrowService;
 
-    public StudentController(StudentService studentService) { this.studentService = studentService; }
+    public StudentController(StudentService studentService, BorrowService borrowService) {
+        this.studentService = studentService;
+        this.borrowService = borrowService;
+    }
 
     @GetMapping
     @Operation(summary = "List all students")
@@ -40,6 +46,17 @@ public class StudentController {
     @Operation(summary = "Get a student by ID")
     public ResponseEntity<ApiResponse<Student>> getStudent(@PathVariable Integer id) {
         return ResponseEntity.ok(new ApiResponse<>(true, "Student retrieved successfully", studentService.getStudentById(id)));
+    }
+
+    @GetMapping("/{id}/borrows")
+    @Operation(summary = "Get a student's borrowing history",
+            description = "Returns active, overdue, and returned books for the selected student.")
+    public ResponseEntity<ApiResponse<List<BorrowResponse>>> getStudentBorrows(@PathVariable Integer id) {
+        return ResponseEntity.ok(new ApiResponse<>(
+                true,
+                "Student borrowing history retrieved successfully",
+                borrowService.getBorrowsByStudent(id)
+        ));
     }
 
     @PostMapping

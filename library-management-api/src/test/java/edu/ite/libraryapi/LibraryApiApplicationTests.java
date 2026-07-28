@@ -246,4 +246,36 @@ class LibraryApiApplicationTests {
 
         assertThat(bookRepository.findById(book.getId()).orElseThrow().getQuantity()).isEqualTo(1);
     }
+
+    @Test
+    @Transactional
+    void canCheckBooksBorrowedByStudent() throws Exception {
+        Student student = new Student();
+        student.setName("History Student");
+        student.setEmail("history@example.com");
+        student.setPassword("secret1");
+        student = studentRepository.save(student);
+
+        Book book = new Book();
+        book.setTitle("Borrow History Book");
+        book.setAuthor("Test Author");
+        book.setQuantity(1);
+        book.setStatus(Book.Availability.AVAILABLE);
+        book = bookRepository.save(book);
+
+        mockMvc.perform(post("/api/borrows")
+                        .contentType(MediaType.APPLICATION_JSON)
+                        .content(objectMapper.writeValueAsString(Map.of(
+                                "studentId", student.getId(),
+                                "bookId", book.getId(),
+                                "dueDate", LocalDate.now().plusDays(14).toString()))))
+                .andExpect(status().isCreated());
+
+        mockMvc.perform(get("/api/students/{id}/borrows", student.getId()))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$.data.length()").value(1))
+                .andExpect(jsonPath("$.data[0].studentId").value(student.getId()))
+                .andExpect(jsonPath("$.data[0].bookId").value(book.getId()))
+                .andExpect(jsonPath("$.data[0].status").value("BORROWED"));
+    }
 }

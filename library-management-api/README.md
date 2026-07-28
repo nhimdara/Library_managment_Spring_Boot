@@ -56,14 +56,14 @@ production tables.
 .\mvnw.cmd spring-boot:run
 ```
 
-The API starts at `http://localhost:8081` by default. Set the `SERVER_PORT`
+The API starts at `http://localhost:8082` by default. Set the `SERVER_PORT`
 environment variable to use a different port.
 
 ### Test with Swagger UI
 
 After starting the API, open:
 
-**http://localhost:8081/swagger-ui.html**
+**http://localhost:8082/swagger-ui.html**
 
 Swagger lists every endpoint and fills request bodies with example values. To test one:
 
@@ -89,6 +89,7 @@ Tests use an isolated H2 database and do not modify Assignment 1 data.
 | GET/PUT/DELETE | `/api/admins/{id}` | Read, update, or delete an admin |
 | GET/POST | `/api/students` | List or create students |
 | GET/PUT/DELETE | `/api/students/{id}` | Read, update, or delete a student |
+| GET | `/api/students/{id}/borrows` | View books borrowed by a student |
 | GET/POST | `/api/books` | Search/list or create books |
 | GET/PUT/DELETE | `/api/books/{id}` | Read, update, or delete a book |
 | GET/POST | `/api/borrows` | List loans or borrow a book |
