@@ -59,6 +59,6 @@ public class BookService {
     }
 
     private void synchronizeStatus(Book book) {
-        book.setStutus(book.getQuantity() > 0 ? Book.Availability.Available : Book.Availability.Unavailable);
+        book.setStatus(book.getQuantity() > 0 ? Book.Availability.AVAILABLE : Book.Availability.UNAVAILABLE);
     }
 }

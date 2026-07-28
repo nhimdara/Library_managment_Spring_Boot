@@ -17,11 +17,7 @@ class DatabaseConnection {
     private static final String URL = getSetting(
             "DB_URL", "jdbc:mysql://localhost:3306/librarymanagementsystem");
     private static final String USER = getSetting("DB_USERNAME", "root");
-<<<<<<< HEAD
-    private static final String PASSWORD = getSetting("DB_PASSWORD", "");
-=======
-    private static final String PASSWORD = getSetting("DB_PASSWORD", "new_password");
->>>>>>> 42bbe6d0abef7756f8639bb99dc69c6408be9ce1
+    private static final String PASSWORD = getSetting("DB_PASSWORD", "Dara0966705249");
 
     private static String getSetting(String name, String defaultValue) {
         String value = System.getenv(name);
@@ -49,11 +45,19 @@ public class LibraryManagementSystem extends JFrame {
     private String loggedInName = "";
 
     private String getBookStutus(int quantity) {
-        return quantity > 0 ? "Available" : "Unavailable";
+        return quantity > 0 ? "AVAILABLE" : "UNAVAILABLE";
     }
 
     private void selectBookStutus(JComboBox<String> cmbStutus, int quantity) {
         cmbStutus.setSelectedItem(getBookStutus(quantity));
+    }
+
+    private String getSearchColumn(String criteria) {
+        return switch (criteria) {
+            case "Author" -> "author";
+            case "Category" -> "category";
+            default -> "title";
+        };
     }
 
     private java.sql.Date getTodayDate() {
@@ -65,7 +69,7 @@ public class LibraryManagementSystem extends JFrame {
             int qty = Integer.parseInt(txtQty.getText().trim());
             selectBookStutus(cmbStutus, qty);
         } catch (NumberFormatException ignored) {
-            cmbStutus.setSelectedItem("Unavailable");
+            cmbStutus.setSelectedItem("UNAVAILABLE");
         }
     }
 
@@ -84,15 +88,15 @@ public class LibraryManagementSystem extends JFrame {
         try (Connection conn = DatabaseConnection.getConnection();
              Statement stmt = conn.createStatement()) {
 
-            if (!columnExists(conn, "books", "stutus") && columnExists(conn, "books", "status")) {
-                stmt.executeUpdate("UPDATE books SET status = CASE WHEN quantity > 0 THEN 'Available' ELSE 'Unavailable' END");
-                stmt.executeUpdate("ALTER TABLE books CHANGE status stutus ENUM('Available','Unavailable') NOT NULL DEFAULT 'Unavailable'");
-            } else if (columnExists(conn, "books", "stutus")) {
-                stmt.executeUpdate("UPDATE books SET stutus = CASE WHEN quantity > 0 THEN 'Available' ELSE 'Unavailable' END");
-                stmt.executeUpdate("ALTER TABLE books MODIFY stutus ENUM('Available','Unavailable') NOT NULL DEFAULT 'Unavailable'");
+            if (columnExists(conn, "books", "stutus") && !columnExists(conn, "books", "status")) {
+                stmt.executeUpdate("ALTER TABLE books CHANGE stutus status ENUM('AVAILABLE','UNAVAILABLE') NOT NULL DEFAULT 'UNAVAILABLE'");
+            }
+            if (columnExists(conn, "books", "status")) {
+                stmt.executeUpdate("UPDATE books SET status = CASE WHEN quantity > 0 THEN 'AVAILABLE' ELSE 'UNAVAILABLE' END");
+                stmt.executeUpdate("ALTER TABLE books MODIFY status ENUM('AVAILABLE','UNAVAILABLE') NOT NULL DEFAULT 'UNAVAILABLE'");
             }
         } catch (SQLException ex) {
-            JOptionPane.showMessageDialog(this, "Could not update books.stutus column: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
+            JOptionPane.showMessageDialog(this, "Could not update books.status column: " + ex.getMessage(), "Database Error", JOptionPane.ERROR_MESSAGE);
         }
     }
 
@@ -283,7 +287,7 @@ public class LibraryManagementSystem extends JFrame {
         JTextField txtAuthor = new JTextField();
         JTextField txtCat = new JTextField();
         JTextField txtQty = new JTextField();
-        JComboBox<String> cmbStutus = new JComboBox<>(new String[]{"Available", "Unavailable"});
+        JComboBox<String> cmbStutus = new JComboBox<>(new String[]{"AVAILABLE", "UNAVAILABLE"});
         txtQty.getDocument().addDocumentListener(new DocumentListener() {
             public void insertUpdate(DocumentEvent e) { updateBookStutusFromQuantityField(txtQty, cmbStutus); }
             public void removeUpdate(DocumentEvent e) { updateBookStutusFromQuantityField(txtQty, cmbStutus); }
@@ -328,9 +332,9 @@ public class LibraryManagementSystem extends JFrame {
         java.util.function.BiConsumer<String, String> refreshBooks = (keyword, criteria) -> {
             model.setRowCount(0);
             String sql = "SELECT book_id, title, author, category, quantity, " +
-                    "CASE WHEN quantity > 0 THEN 'Available' ELSE 'Unavailable' END AS stutus FROM books";
+                    "status FROM books";
             if (keyword != null && !keyword.isEmpty()) {
-                String col = criteria.toLowerCase();
+                String col = getSearchColumn(criteria);
                 sql += " WHERE " + col + " LIKE ?";
             }
             try (Connection conn = DatabaseConnection.getConnection();
@@ -340,7 +344,7 @@ public class LibraryManagementSystem extends JFrame {
                 }
                 ResultSet rs = pstmt.executeQuery();
                 while(rs.next()) {
-                    model.addRow(new Object[]{rs.getInt("book_id"), rs.getString("title"), rs.getString("author"), rs.getString("category"), rs.getInt("quantity"), rs.getString("stutus")});
+                    model.addRow(new Object[]{rs.getInt("book_id"), rs.getString("title"), rs.getString("author"), rs.getString("category"), rs.getInt("quantity"), rs.getString("status")});
                 }
             } catch(Exception ex) { ex.printStackTrace(); }
         };
@@ -353,18 +357,19 @@ public class LibraryManagementSystem extends JFrame {
         table.getSelectionModel().addListSelectionListener(e -> {
             int row = table.getSelectedRow();
             if(row != -1) {
-                txtBookId.setText(model.getValueAt(row, 0).toString());
-                txtTitle.setText(model.getValueAt(row, 1).toString());
-                txtAuthor.setText(model.getValueAt(row, 2).toString());
-                txtCat.setText(model.getValueAt(row, 3).toString());
-                txtQty.setText(model.getValueAt(row, 4).toString());
-                cmbStutus.setSelectedItem(model.getValueAt(row, 5).toString());
+                int modelRow = table.convertRowIndexToModel(row);
+                txtBookId.setText(model.getValueAt(modelRow, 0).toString());
+                txtTitle.setText(model.getValueAt(modelRow, 1).toString());
+                txtAuthor.setText(model.getValueAt(modelRow, 2).toString());
+                txtCat.setText(model.getValueAt(modelRow, 3).toString());
+                txtQty.setText(model.getValueAt(modelRow, 4).toString());
+                cmbStutus.setSelectedItem(model.getValueAt(modelRow, 5).toString());
             }
         });
 
         btnAdd.addActionListener(e -> {
             try (Connection conn = DatabaseConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement("INSERT INTO books(title, author, category, quantity, stutus) VALUES(?,?,?,?,?)")) {
+                 PreparedStatement ps = conn.prepareStatement("INSERT INTO books(title, author, category, quantity, status) VALUES(?,?,?,?,?)")) {
                 ps.setString(1, txtTitle.getText());
                 ps.setString(2, txtAuthor.getText());
                 ps.setString(3, txtCat.getText());
@@ -379,7 +384,7 @@ public class LibraryManagementSystem extends JFrame {
 
         btnUpd.addActionListener(e -> {
             try (Connection conn = DatabaseConnection.getConnection();
-                 PreparedStatement ps = conn.prepareStatement("UPDATE books SET title=?, author=?, category=?, quantity=?, stutus=? WHERE book_id=?")) {
+                 PreparedStatement ps = conn.prepareStatement("UPDATE books SET title=?, author=?, category=?, quantity=?, status=? WHERE book_id=?")) {
                 ps.setString(1, txtTitle.getText());
                 ps.setString(2, txtAuthor.getText());
                 ps.setString(3, txtCat.getText());
@@ -443,7 +448,8 @@ public class LibraryManagementSystem extends JFrame {
                 return;
             }
 
-            String studentId = model.getValueAt(row, 0).toString();
+            int modelRow = table.convertRowIndexToModel(row);
+            String studentId = model.getValueAt(modelRow, 0).toString();
 
             try (Connection conn = DatabaseConnection.getConnection();
                  PreparedStatement stmt = conn.prepareStatement("DELETE FROM students WHERE student_id = ?")) {
@@ -452,7 +458,7 @@ public class LibraryManagementSystem extends JFrame {
                 int affected = stmt.executeUpdate();
 
                 if (affected > 0) {
-                    model.removeRow(row);
+                    model.removeRow(modelRow);
                     JOptionPane.showMessageDialog(null, "Student deleted.");
                 } else {
                     JOptionPane.showMessageDialog(null, "No matching record found in database.");
@@ -533,7 +539,7 @@ public class LibraryManagementSystem extends JFrame {
         Runnable loadGlobalHistory = () -> {
             historyModel.setRowCount(0);
             String sql = "SELECT b.borrow_id, b.student_id, s.name AS student_name, bk.title AS book_title, " +
-                    "b.borrowDate, b.dueDate, b.returnDate " +
+                    "b.borrow_date AS borrowDate, b.due_date AS dueDate, b.return_date AS returnDate " +
                     "FROM borrow b " +
                     "JOIN students s ON b.student_id = s.student_id " +
                     "JOIN books bk ON b.book_id = bk.book_id " +
@@ -614,9 +620,9 @@ public class LibraryManagementSystem extends JFrame {
         java.util.function.BiConsumer<String, String> loadAvailableBooks = (keyword, criteria) -> {
             bookModel.setRowCount(0);
             String sql = "SELECT book_id, title, author, category, quantity, " +
-                    "CASE WHEN quantity > 0 THEN 'Available' ELSE 'Unavailable' END AS stutus FROM books";
+                    "status FROM books";
             if (keyword != null && !keyword.isEmpty()) {
-                sql += " WHERE " + criteria.toLowerCase() + " LIKE ?";
+                sql += " WHERE " + getSearchColumn(criteria) + " LIKE ?";
             }
             try (Connection conn = DatabaseConnection.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -625,7 +631,7 @@ public class LibraryManagementSystem extends JFrame {
                 }
                 ResultSet rs = pstmt.executeQuery();
                 while(rs.next()) {
-                    bookModel.addRow(new Object[]{rs.getInt("book_id"), rs.getString("title"), rs.getString("author"), rs.getString("category"), rs.getInt("quantity"), rs.getString("stutus")});
+                    bookModel.addRow(new Object[]{rs.getInt("book_id"), rs.getString("title"), rs.getString("author"), rs.getString("category"), rs.getInt("quantity"), rs.getString("status")});
                 }
             } catch(Exception e){ e.printStackTrace(); }
         };
@@ -657,7 +663,7 @@ public class LibraryManagementSystem extends JFrame {
 
         Runnable loadBorrowHistory = () -> {
             borrowModel.setRowCount(0);
-            String sql = "SELECT b.borrow_id, b.book_id, bk.title, b.borrowDate, b.dueDate, b.returnDate " +
+            String sql = "SELECT b.borrow_id, b.book_id, bk.title, b.borrow_date AS borrowDate, b.due_date AS dueDate, b.return_date AS returnDate " +
                     "FROM borrow b JOIN books bk ON b.book_id = bk.book_id WHERE b.student_id = ? ORDER BY b.borrow_id DESC";
             try (Connection conn = DatabaseConnection.getConnection();
                  PreparedStatement pstmt = conn.prepareStatement(sql)) {
@@ -696,8 +702,9 @@ public class LibraryManagementSystem extends JFrame {
                 return;
             }
 
-            int bookId = (int) bookModel.getValueAt(selectedRow, 0);
-            int currentQty = (int) bookModel.getValueAt(selectedRow, 4);
+            int modelRow = tableBooks.convertRowIndexToModel(selectedRow);
+            int bookId = (int) bookModel.getValueAt(modelRow, 0);
+            int currentQty = (int) bookModel.getValueAt(modelRow, 4);
 
             if (currentQty <= 0) {
                 JOptionPane.showMessageDialog(this, "This book is currently out of stock!");
@@ -708,7 +715,7 @@ public class LibraryManagementSystem extends JFrame {
                 conn.setAutoCommit(false);
 
                 try {
-                    String insertBorrowSql = "INSERT INTO borrow (student_id, book_id, borrowDate, dueDate) VALUES (?, ?, ?, ?)";
+                    String insertBorrowSql = "INSERT INTO borrow (student_id, book_id, borrow_date, due_date) VALUES (?, ?, ?, ?)";
                     try (PreparedStatement pstmt = conn.prepareStatement(insertBorrowSql)) {
                         java.sql.Date today = getTodayDate();
 
@@ -724,7 +731,7 @@ public class LibraryManagementSystem extends JFrame {
                         pstmt.executeUpdate();
                     }
 
-                    String updateBookSql = "UPDATE books SET quantity = quantity - 1, stutus = IF(quantity - 1 > 0, 'Available', 'Unavailable') WHERE book_id = ?";
+                    String updateBookSql = "UPDATE books SET quantity = quantity - 1, status = IF(quantity > 0, 'AVAILABLE', 'UNAVAILABLE') WHERE book_id = ?";
                     try (PreparedStatement pstmt = conn.prepareStatement(updateBookSql)) {
                         pstmt.setInt(1, bookId);
                         pstmt.executeUpdate();
@@ -751,9 +758,10 @@ public class LibraryManagementSystem extends JFrame {
                 return;
             }
 
-            int borrowId = (int) borrowModel.getValueAt(selectedRow, 0);
-            int bookId = (int) borrowModel.getValueAt(selectedRow, 1);
-            String returnStatus = (String) borrowModel.getValueAt(selectedRow, 5);
+            int modelRow = tableBorrow.convertRowIndexToModel(selectedRow);
+            int borrowId = (int) borrowModel.getValueAt(modelRow, 0);
+            int bookId = (int) borrowModel.getValueAt(modelRow, 1);
+            String returnStatus = (String) borrowModel.getValueAt(modelRow, 5);
 
             if (!"Active Borrow".equals(returnStatus)) {
                 JOptionPane.showMessageDialog(this, "This book has already been returned!");
@@ -764,14 +772,14 @@ public class LibraryManagementSystem extends JFrame {
                 conn.setAutoCommit(false);
 
                 try {
-                    String updateBorrowSql = "UPDATE borrow SET returnDate = ? WHERE borrow_id = ?";
+                    String updateBorrowSql = "UPDATE borrow SET return_date = ? WHERE borrow_id = ?";
                     try (PreparedStatement pstmt = conn.prepareStatement(updateBorrowSql)) {
                         pstmt.setDate(1, getTodayDate());
                         pstmt.setInt(2, borrowId);
                         pstmt.executeUpdate();
                     }
 
-                    String updateBookSql = "UPDATE books SET quantity = quantity + 1, stutus = 'Available' WHERE book_id = ?";
+                    String updateBookSql = "UPDATE books SET quantity = quantity + 1, status = 'AVAILABLE' WHERE book_id = ?";
                     try (PreparedStatement pstmt = conn.prepareStatement(updateBookSql)) {
                         pstmt.setInt(1, bookId);
                         pstmt.executeUpdate();
@@ -796,14 +804,7 @@ public class LibraryManagementSystem extends JFrame {
     }
 
     public static void main(String[] args) {
-<<<<<<< HEAD
         SpringApplication.run(LibraryApiApplication.class, args);
         SwingUtilities.invokeLater(() -> new LibraryManagementSystem().setVisible(true));
-=======
-        SwingUtilities.invokeLater(() -> {
-            LibraryManagementSystem app = new LibraryManagementSystem();
-            app.setVisible(true);
-        });
->>>>>>> 42bbe6d0abef7756f8639bb99dc69c6408be9ce1
     }
 }

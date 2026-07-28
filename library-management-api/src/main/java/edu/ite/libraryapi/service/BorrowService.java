@@ -47,7 +47,7 @@ public class BorrowService {
     public BorrowResponse borrowBook(BorrowRequest request) {
         Student student = studentRepository.findById(request.getStudentId())
                 .orElseThrow(() -> new ResourceNotFoundException("Student not found with id " + request.getStudentId()));
-        Book book = bookRepository.findById(request.getBookId())
+        Book book = bookRepository.findByIdForUpdate(request.getBookId())
                 .orElseThrow(() -> new ResourceNotFoundException("Book not found with id " + request.getBookId()));
         if (book.getQuantity() <= 0) throw new BadRequestException("No copies of this book are available");
         if (borrowRepository.existsByStudentIdAndBookIdAndReturnDateIsNull(student.getId(), book.getId())) {
@@ -60,7 +60,7 @@ public class BorrowService {
         borrow.setBorrowDate(LocalDate.now());
         borrow.setDueDate(request.getDueDate());
         book.setQuantity(book.getQuantity() - 1);
-        book.setStutus(book.getQuantity() > 0 ? Book.Availability.Available : Book.Availability.Unavailable);
+        book.setStatus(book.getQuantity() > 0 ? Book.Availability.AVAILABLE : Book.Availability.UNAVAILABLE);
         bookRepository.save(book);
         return new BorrowResponse(borrowRepository.save(borrow));
     }
@@ -74,7 +74,7 @@ public class BorrowService {
         borrow.setReturnDate(LocalDate.now());
         Book book = borrow.getBook();
         book.setQuantity(book.getQuantity() + 1);
-        book.setStutus(Book.Availability.Available);
+        book.setStatus(Book.Availability.AVAILABLE);
         bookRepository.save(book);
         return new BorrowResponse(borrowRepository.save(borrow));
     }

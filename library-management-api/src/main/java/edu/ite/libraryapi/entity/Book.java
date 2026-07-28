@@ -17,7 +17,7 @@ import jakarta.validation.constraints.Size;
 @Entity
 @Table(name = "books")
 public class Book {
-    public enum Availability { Available, Unavailable }
+    public enum Availability { AVAILABLE, UNAVAILABLE }
 
     @Id
     @GeneratedValue(strategy = GenerationType.IDENTITY)
@@ -48,9 +48,9 @@ public class Book {
     private int quantity;
 
     @Enumerated(EnumType.STRING)
-    @Column(name = "stutus", nullable = false, length = 20)
+    @Column(name = "status", nullable = false, length = 20)
     @Schema(description = "Automatically synchronized from quantity", accessMode = Schema.AccessMode.READ_ONLY)
-    private Availability stutus;
+    private Availability status;
 
     public Integer getId() { return id; }
     public void setId(Integer id) { this.id = id; }
@@ -62,6 +62,6 @@ public class Book {
     public void setCategory(String category) { this.category = category; }
     public int getQuantity() { return quantity; }
     public void setQuantity(int quantity) { this.quantity = quantity; }
-    public Availability getStutus() { return stutus; }
-    public void setStutus(Availability stutus) { this.stutus = stutus; }
+    public Availability getStatus() { return status; }
+    public void setStatus(Availability status) { this.status = status; }
 }

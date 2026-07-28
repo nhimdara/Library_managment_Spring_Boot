@@ -11,7 +11,10 @@ This Spring Boot REST API continues the Library Management System from Assignmen
 | `books` | `book_id` | `Book` |
 | `borrow` | `borrow_id` | `Borrow` |
 
-The original `books.stutus` spelling is intentionally preserved because it exists in the Assignment 1 schema. Book availability is synchronized from `quantity`. Borrow status is derived by the API from `due_date` and `return_date`; it is not stored as a new database column.
+The schema uses explicit foreign keys from `borrow` to `students` and `books`.
+Historical loans are protected with `ON DELETE RESTRICT`. Book availability is
+synchronized from `quantity`, and loan status is derived from `due_date` and
+`return_date`.
 
 ## Requirements
 
@@ -31,7 +34,7 @@ Host: localhost
 Port: 3306
 Database: librarymanagementsystem
 Username: root
-Password: Set with the required `DB_PASSWORD` environment variable
+Password: Set with the `DB_PASSWORD` environment variable
 ```
 
 Override those values when necessary:
@@ -42,7 +45,10 @@ $env:DB_PASSWORD="your-password"
 $env:DB_URL="jdbc:mysql://localhost:3306/librarymanagementsystem?createDatabaseIfNotExist=true&serverTimezone=UTC"
 ```
 
-Hibernate uses `ddl-auto=update`, so it creates missing tables and updates the structure without deleting existing data.
+Run `librarymanagementsystem_fixed.sql` in MySQL Workbench before the first
+start. Hibernate uses `ddl-auto=validate`, so startup fails clearly if Java
+mappings and the database schema drift apart instead of silently changing
+production tables.
 
 ## Run and test
 
@@ -81,8 +87,6 @@ Tests use an isolated H2 database and do not modify Assignment 1 data.
 | POST | `/api/auth/login` | Admin or student login |
 | GET/POST | `/api/admins` | List or create admins |
 | GET/PUT/DELETE | `/api/admins/{id}` | Read, update, or delete an admin |
-| GET | `/api/admins/dashboard` | View totals and active/overdue loans |
-| GET | `/api/admins/borrow-history` | View all borrowing history |
 | GET/POST | `/api/students` | List or create students |
 | GET/PUT/DELETE | `/api/students/{id}` | Read, update, or delete a student |
 | GET/POST | `/api/books` | Search/list or create books |
@@ -93,13 +97,13 @@ Tests use an isolated H2 database and do not modify Assignment 1 data.
 
 ## Request examples
 
-Admin login using the Assignment 1 account:
+Admin login request:
 
 ```json
 {
   "role": "ADMIN",
   "username": "admin",
-  "password": "12345678"
+  "password": "your-password"
 }
 ```
 
@@ -145,4 +149,9 @@ Borrow a book:
 }
 ```
 
-The API accepts existing Assignment 1 plaintext passwords for compatibility. Passwords created or changed through this API are stored as BCrypt hashes and are never returned in responses. Credential checking is implemented, but JWT endpoint authorization is outside the current project scope.
+Passwords created or changed through this API are stored as BCrypt hashes and
+are never returned in responses. The SQL file intentionally does not seed
+plaintext credentials. For compatibility, existing Assignment 1 plaintext
+passwords can still be used once and should then be changed through the API.
+Credential checking is implemented, but token-based endpoint authorization is
+outside the current project scope.

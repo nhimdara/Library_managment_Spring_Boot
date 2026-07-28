@@ -2,7 +2,6 @@ package edu.ite.libraryapi.controller;
 
 import edu.ite.libraryapi.dto.ApiResponse;
 import edu.ite.libraryapi.entity.Admin;
-import edu.ite.libraryapi.entity.Borrow;
 import edu.ite.libraryapi.service.AdminService;
 import edu.ite.libraryapi.validation.OnCreate;
 import io.swagger.v3.oas.annotations.Operation;
@@ -22,7 +21,6 @@ import org.springframework.web.bind.annotation.RestController;
 import org.springframework.validation.annotation.Validated;
 
 import java.util.List;
-import java.util.Map;
 
 @RestController
 @RequestMapping("/api/admins")
@@ -42,19 +40,6 @@ public class AdminController {
         return ResponseEntity.ok(new ApiResponse<>(true, "Admins retrieved successfully", admins));
     }
 
-    @GetMapping("/dashboard")
-    @Operation(summary = "View dashboard totals")
-    public ResponseEntity<ApiResponse<Map<String, Long>>> getDashboardSummary() {
-        Map<String, Long> summary = adminService.getDashboardSummary();
-        return ResponseEntity.ok(new ApiResponse<>(true, "Dashboard summary retrieved successfully", summary));
-    }
-
-    @GetMapping("/borrow-history")
-    @Operation(summary = "View complete borrowing history")
-    public ResponseEntity<ApiResponse<List<Borrow>>> getBorrowHistory() {
-        List<Borrow> borrowHistory = adminService.getBorrowHistory();
-        return ResponseEntity.ok(new ApiResponse<>(true, "Borrow history retrieved successfully", borrowHistory));
-    }
 
     @GetMapping("/{id}")
     @Operation(summary = "Get an admin by ID")

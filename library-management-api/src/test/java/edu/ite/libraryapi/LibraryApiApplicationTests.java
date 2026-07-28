@@ -221,7 +221,7 @@ class LibraryApiApplicationTests {
         book.setTitle("Test Book");
         book.setAuthor("Test Author");
         book.setQuantity(1);
-        book.setStutus(Book.Availability.Available);
+        book.setStatus(Book.Availability.AVAILABLE);
         book = bookRepository.save(book);
 
         String request = objectMapper.writeValueAsString(Map.of(
