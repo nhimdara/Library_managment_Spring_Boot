@@ -28,13 +28,13 @@ public class Borrow {
     @JoinColumn(name = "book_id", nullable = false)
     private Book book;
 
-    @Column(name = "borrow_date", nullable = false)
+    @Column(name = "borrowDate", nullable = false)
     private LocalDate borrowDate;
 
-    @Column(name = "due_date", nullable = false)
+    @Column(name = "dueDate", nullable = false)
     private LocalDate dueDate;
 
-    @Column(name = "return_date")
+    @Column(name = "returnDate")
     private LocalDate returnDate;
 
     public Integer getId() { return id; }
