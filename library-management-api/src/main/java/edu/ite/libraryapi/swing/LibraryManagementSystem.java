@@ -148,7 +148,7 @@ public class LibraryManagementSystem extends JFrame {
 
         JButton btnLogin = new JButton("Login");
         btnLogin.setBackground(new Color(70, 130, 180));
-        btnLogin.setForeground(Color.WHITE);
+        btnLogin.setForeground(Color.BLACK);
 
         gbc.gridx = 0; gbc.gridy = 0; gbc.gridwidth = 2;
         loginPanel.add(lblTitle, gbc);
